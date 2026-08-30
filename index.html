@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Hábitos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12100f;
+    --surface:#1c1917;
+    --surface-2:#242019;
+    --border:#3a332a;
+    --text:#f0ece4;
+    --muted:#a89d8a;
+    --check:#4c9a5f;
+    --check-bg:#1c2e1c86;
+    --uncheck:#c1524a;
+    --uncheck-bg:#3a1f1f86;
+    --accent:#d9a441;
+    --focus:#e0a83c;
+    --radius:10px;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    line-height:1.5;
+    padding:32px 16px 80px;
+  }
+
+  .wrap{ max-width:760px; margin:0 auto; }
+
+  header.hero{ margin-bottom:40px; }
+
+  header.hero .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    letter-spacing:.08em;
+    color:var(--accent);
+    text-transform:uppercase;
+  }
+
+  header.hero h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:clamp(28px, 5vw, 40px);
+    font-weight:700;
+    margin:8px 0 12px;
+    letter-spacing:-0.02em;
+  }
+
+  header.hero p{ color:var(--muted); max-width:56ch; margin:0; }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:28px;
+    margin-bottom:24px;
+  }
+
+  .card h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:20px;
+    margin:0 0 4px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+
+  .card h2 .step{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--bg);
+    background:var(--accent);
+    padding:2px 8px;
+    border-radius:999px;
+  }
+
+  .card .hint{ color:var(--muted); font-size:13px; margin:0 0 20px; }
+
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+
+  .field{ margin-bottom:16px; }
+  .field.full{ grid-column:1 / -1; }
+
+  label{
+    display:block;
+    font-size:13px;
+    font-weight:500;
+    margin-bottom:6px;
+    color:var(--muted);
+  }
+
+  label .req{ color:var(--uncheck); }
+
+  input, select, textarea{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:10px 12px;
+    border-radius:8px;
+    font-family:'Inter', sans-serif;
+    font-size:14px;
+  }
+
+  textarea{ resize:vertical; min-height:64px; }
+
+  input:focus, select:focus, textarea:focus{
+    outline:2px solid var(--focus);
+    outline-offset:1px;
+    border-color:var(--focus);
+  }
+
+  button{
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    padding:11px 20px;
+    border-radius:8px;
+    border:none;
+    cursor:pointer;
+    background:var(--focus);
+    color:#231c0e;
+    transition:filter .15s ease;
+  }
+
+  button:hover{ filter:brightness(1.1); }
+
+  button.secondary{
+    background:transparent;
+    border:1px solid var(--border);
+    color:var(--text);
+  }
+
+  .btn-row{ display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; }
+
+  .sql-box{
+    background:#0d0b09;
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:16px;
+    margin-top:16px;
+    position:relative;
+  }
+
+  .sql-box .label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    margin-bottom:8px;
+    display:block;
+  }
+
+  .sql-box pre{
+    margin:0;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:#a8d9b0;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+
+  .sql-box .copy-btn{
+    position:absolute;
+    top:12px;
+    right:12px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--muted);
+    font-size:12px;
+    padding:4px 10px;
+  }
+
+  .toast{
+    position:fixed;
+    bottom:24px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--check);
+    color:#08150e;
+    font-weight:600;
+    font-size:14px;
+    padding:12px 20px;
+    border-radius:8px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+  }
+
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:600px){
+    .grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">// control_habitos · postgresql</div>
+    <h1>Control de Hábitos</h1>
+    <p>Registra un hábito con horario estricto, ponle una meta por semana o por mes, marca tu cumplimiento diario y reflexiona sobre tu avance.</p>
+  </header>
+
+  <!-- ============================================================ -->
+  <!-- SECCIÓN 1: Registrar hábito -->
+  <!-- ============================================================ -->
+  <section class="card">
+    <h2><span class="step">1</span> Registrar hábito</h2>
+    <p class="hint">Crea el hábito con su horario fijo (mismo horario todos los días).</p>
+
+    <form id="form-habito" novalidate>
+      <div class="grid">
+        <div class="field full">
+          <label for="nombre_habito">Hábito <span class="req">*</span></label>
+          <input type="text" id="nombre_habito" name="nombre_habito" required maxlength="150" placeholder="Ej: Leer un libro, Hacer estiramiento...">
+        </div>
+        <div class="field">
+          <label for="hora_inicio">Hora de inicio <span class="req">*</span></label>
+          <input type="time" id="hora_inicio" name="hora_inicio" required>
+        </div>
+        <div class="field">
+          <label for="hora_fin">Hora de fin <span class="req">*</span></label>
+          <input type="time" id="hora_fin" name="hora_fin" required>
+        </div>
+        <div class="field full">
+          <label for="duracion">Duración (texto libre)</label>
+          <input type="text" id="duracion" name="duracion" placeholder="Ej: 20 min">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="submit">Generar INSERT del hábito</button>
+      </div>
+      <div class="sql-box">
+        <span class="label">SQL generado</span>
+        <button type="button" class="copy-btn" data-copy-target="sql-habito">Copiar</button>
+        <pre id="sql-habito">-- completa el formulario y presiona "Generar INSERT"</pre>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SECCIÓN 2: Registrar periodo / meta -->
+  <!-- ============================================================ -->
+  <section class="card">
+    <h2><span class="step">2</span> Registrar periodo / meta</h2>
+    <p class="hint">Define la meta del hábito para una semana o un mes específico.</p>
+
+    <form id="form-periodo" novalidate>
+      <div class="grid">
+        <div class="field full">
+          <label for="p_nombre_habito">Hábito <span class="req">*</span></label>
+          <input type="text" id="p_nombre_habito" name="nombre_habito" required placeholder="Debe coincidir con el nombre ya registrado">
+        </div>
+        <div class="field">
+          <label for="fecha_inicio">Fecha de inicio <span class="req">*</span></label>
+          <input type="date" id="fecha_inicio" name="fecha_inicio" required>
+        </div>
+        <div class="field">
+          <label for="fecha_fin">Fecha de fin <span class="req">*</span></label>
+          <input type="date" id="fecha_fin" name="fecha_fin" required>
+        </div>
+        <div class="field">
+          <label for="tipo_periodo">Tipo de periodo <span class="req">*</span></label>
+          <select id="tipo_periodo" name="tipo_periodo" required>
+            <option value="" disabled selected>Selecciona...</option>
+            <option value="Semanal">Semanal</option>
+            <option value="Mensual">Mensual</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="titulo">Título (libro, curso, rutina...)</label>
+          <input type="text" id="titulo" name="titulo" placeholder="Ej: El Arbol que Llora Sangre">
+        </div>
+        <div class="field full">
+          <label for="meta">Meta</label>
+          <textarea id="meta" name="meta" placeholder="Ej: 20 min diarios sin fallar"></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="submit">Generar INSERT del periodo</button>
+      </div>
+      <div class="sql-box">
+        <span class="label">SQL generado</span>
+        <button type="button" class="copy-btn" data-copy-target="sql-periodo">Copiar</button>
+        <pre id="sql-periodo">-- completa el formulario y presiona "Generar INSERT"</pre>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SECCIÓN 3: Registrar cumplimiento diario -->
+  <!-- ============================================================ -->
+  <section class="card">
+    <h2><span class="step">3</span> Registrar día</h2>
+    <p class="hint">Marca si cumpliste el hábito hoy. El periodo (semana/mes) se detecta automáticamente según la fecha.</p>
+
+    <form id="form-diario" novalidate>
+      <div class="grid">
+        <div class="field full">
+          <label for="d_nombre_habito">Hábito <span class="req">*</span></label>
+          <input type="text" id="d_nombre_habito" name="nombre_habito" required placeholder="Ej: Leer un libro">
+        </div>
+        <div class="field">
+          <label for="fecha">Fecha <span class="req">*</span></label>
+          <input type="date" id="fecha" name="fecha" required>
+        </div>
+        <div class="field">
+          <label for="cumplido">¿Se cumplió? <span class="req">*</span></label>
+          <select id="cumplido" name="cumplido" required>
+            <option value="" disabled selected>Selecciona...</option>
+            <option value="Cumplido">Cumplido</option>
+            <option value="No cumplido">No cumplido</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="submit">Generar INSERT del día</button>
+      </div>
+      <div class="sql-box">
+        <span class="label">SQL generado</span>
+        <button type="button" class="copy-btn" data-copy-target="sql-diario">Copiar</button>
+        <pre id="sql-diario">-- completa el formulario y presiona "Generar INSERT"</pre>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SECCIÓN 4: Registrar control de avance -->
+  <!-- ============================================================ -->
+  <section class="card">
+    <h2><span class="step">4</span> Control de avance</h2>
+    <p class="hint">Al terminar un periodo, resume qué tanto cumpliste y qué aprendiste.</p>
+
+    <form id="form-avance" novalidate>
+      <div class="grid">
+        <div class="field full">
+          <label for="a_nombre_habito">Hábito <span class="req">*</span></label>
+          <input type="text" id="a_nombre_habito" name="nombre_habito" required placeholder="Ej: Leer un libro">
+        </div>
+        <div class="field">
+          <label for="fecha_inicio_periodo">Fecha de inicio del periodo <span class="req">*</span></label>
+          <input type="date" id="fecha_inicio_periodo" name="fecha_inicio_periodo" required>
+        </div>
+        <div class="field">
+          <label for="dias_cumplidos">Días cumplidos <span class="req">*</span></label>
+          <input type="number" id="dias_cumplidos" name="dias_cumplidos" min="0" required>
+        </div>
+        <div class="field">
+          <label for="dias_totales">Días totales del periodo <span class="req">*</span></label>
+          <input type="number" id="dias_totales" name="dias_totales" min="1" required>
+        </div>
+        <div class="field full">
+          <label for="aprendizaje">¿Qué aprendiste?</label>
+          <textarea id="aprendizaje" name="aprendizaje"></textarea>
+        </div>
+        <div class="field full">
+          <label for="comentario_avance">Comentario general del avance</label>
+          <textarea id="comentario_avance" name="comentario_avance"></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="submit">Generar INSERT de avance</button>
+      </div>
+      <div class="sql-box">
+        <span class="label">SQL generado</span>
+        <button type="button" class="copy-btn" data-copy-target="sql-avance">Copiar</button>
+        <pre id="sql-avance">-- completa el formulario y presiona "Generar INSERT"</pre>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SECCIÓN 5: Consultar -->
+  <!-- ============================================================ -->
+  <section class="card">
+    <h2><span class="step">5</span> Consultar registros</h2>
+    <p class="hint">Filtra por nombre de hábito o por rango de fechas.</p>
+
+    <form id="form-buscar" novalidate>
+      <div class="grid">
+        <div class="field">
+          <label for="buscar_habito">Buscar por hábito</label>
+          <input type="text" id="buscar_habito" name="buscar_habito" placeholder="Ej: leer">
+        </div>
+        <div class="field">
+          <label for="buscar_fecha_inicio">Desde</label>
+          <input type="date" id="buscar_fecha_inicio" name="buscar_fecha_inicio">
+        </div>
+        <div class="field">
+          <label for="buscar_fecha_fin">Hasta</label>
+          <input type="date" id="buscar_fecha_fin" name="buscar_fecha_fin">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="submit">Generar SELECT</button>
+      </div>
+      <div class="sql-box">
+        <span class="label">SQL generado</span>
+        <button type="button" class="copy-btn" data-copy-target="sql-buscar">Copiar</button>
+        <pre id="sql-buscar">-- elige un filtro y presiona "Generar SELECT"</pre>
+      </div>
+    </form>
+  </section>
+
+</div>
+
+<div class="toast" id="toast">Copiado al portapapeles</div>
+
+<script>
+  function escaparTexto(valor){
+    return String(valor).replace(/'/g, "''");
+  }
+
+  function mostrarToast(msg){
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  // ---- Formulario 1: habitos ----
+  document.getElementById('form-habito').addEventListener('submit', function(e){
+    e.preventDefault();
+    if (!this.checkValidity()){ this.reportValidity(); return; }
+
+    const nombre = document.getElementById('nombre_habito').value;
+    const horaInicio = document.getElementById('hora_inicio').value;
+    const horaFin = document.getElementById('hora_fin').value;
+    const duracion = document.getElementById('duracion').value;
+    const valorDuracion = duracion ? `'${escaparTexto(duracion)}'` : 'NULL';
+
+    const sql = `INSERT INTO habitos (nombre_habito, hora_inicio, hora_fin, duracion)
+VALUES ('${escaparTexto(nombre)}', '${horaInicio}', '${horaFin}', ${valorDuracion});`;
+
+    document.getElementById('sql-habito').textContent = sql;
+  });
+
+  // ---- Formulario 2: periodos ----
+  document.getElementById('form-periodo').addEventListener('submit', function(e){
+    e.preventDefault();
+    if (!this.checkValidity()){ this.reportValidity(); return; }
+
+    const nombre = document.getElementById('p_nombre_habito').value;
+    const fechaInicio = document.getElementById('fecha_inicio').value;
+    const fechaFin = document.getElementById('fecha_fin').value;
+    const tipoPeriodo = document.getElementById('tipo_periodo').value;
+    const titulo = document.getElementById('titulo').value;
+    const meta = document.getElementById('meta').value;
+    const valorTitulo = titulo ? `'${escaparTexto(titulo)}'` : 'NULL';
+    const valorMeta = meta ? `'${escaparTexto(meta)}'` : 'NULL';
+
+    const sql = `INSERT INTO periodos (id_habito, fecha_inicio, fecha_fin, tipo_periodo, titulo, meta)
+SELECT id_habito, '${fechaInicio}', '${fechaFin}', '${tipoPeriodo}', ${valorTitulo}, ${valorMeta}
+FROM habitos WHERE nombre_habito = '${escaparTexto(nombre)}';`;
+
+    document.getElementById('sql-periodo').textContent = sql;
+  });
+
+  // ---- Formulario 3: registro_diario ----
+  document.getElementById('form-diario').addEventListener('submit', function(e){
+    e.preventDefault();
+    if (!this.checkValidity()){ this.reportValidity(); return; }
+
+    const nombre = document.getElementById('d_nombre_habito').value;
+    const fecha = document.getElementById('fecha').value;
+    const cumplido = document.getElementById('cumplido').value;
+
+    const sql = `-- el id_periodo se detecta solo, comparando la fecha
+-- con los rangos de fecha_inicio/fecha_fin ya guardados
+INSERT INTO registro_diario (id_habito, id_periodo, fecha, cumplido)
+SELECT h.id_habito, p.id_periodo, '${fecha}', '${cumplido}'
+FROM habitos h
+JOIN periodos p ON p.id_habito = h.id_habito
+    AND DATE '${fecha}' BETWEEN p.fecha_inicio AND p.fecha_fin
+WHERE h.nombre_habito = '${escaparTexto(nombre)}';`;
+
+    document.getElementById('sql-diario').textContent = sql;
+  });
+
+  // ---- Formulario 4: control_avance ----
+  document.getElementById('form-avance').addEventListener('submit', function(e){
+    e.preventDefault();
+    if (!this.checkValidity()){ this.reportValidity(); return; }
+
+    const nombre = document.getElementById('a_nombre_habito').value;
+    const fechaInicioPeriodo = document.getElementById('fecha_inicio_periodo').value;
+    const diasCumplidos = document.getElementById('dias_cumplidos').value;
+    const diasTotales = document.getElementById('dias_totales').value;
+    const aprendizaje = document.getElementById('aprendizaje').value;
+    const comentario = document.getElementById('comentario_avance').value;
+    const valorAprendizaje = aprendizaje ? `'${escaparTexto(aprendizaje)}'` : 'NULL';
+    const valorComentario = comentario ? `'${escaparTexto(comentario)}'` : 'NULL';
+
+    const sql = `INSERT INTO control_avance (id_periodo, dias_cumplidos, dias_totales, aprendizaje, comentario_avance)
+SELECT p.id_periodo, ${diasCumplidos}, ${diasTotales}, ${valorAprendizaje}, ${valorComentario}
+FROM periodos p
+JOIN habitos h ON h.id_habito = p.id_habito
+WHERE h.nombre_habito = '${escaparTexto(nombre)}' AND p.fecha_inicio = '${fechaInicioPeriodo}';`;
+
+    document.getElementById('sql-avance').textContent = sql;
+  });
+
+  // ---- Formulario 5: consultas ----
+  document.getElementById('form-buscar').addEventListener('submit', function(e){
+    e.preventDefault();
+
+    const habito = document.getElementById('buscar_habito').value;
+    const fechaInicio = document.getElementById('buscar_fecha_inicio').value;
+    const fechaFin = document.getElementById('buscar_fecha_fin').value;
+
+    let sql;
+    if (habito){
+      sql = `SELECT * FROM vista_habito
+WHERE nombre_habito ILIKE '%${escaparTexto(habito)}%'
+ORDER BY fecha;`;
+    } else if (fechaInicio && fechaFin){
+      sql = `SELECT * FROM vista_habito
+WHERE fecha BETWEEN '${fechaInicio}' AND '${fechaFin}'
+ORDER BY fecha;`;
+    } else {
+      alert('Ingresa un nombre de habito, o un rango de fechas completo (desde y hasta).');
+      return;
+    }
+
+    document.getElementById('sql-buscar').textContent = sql;
+  });
+
+  // ---- Botones de copiar ----
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', function(){
+      const target = document.getElementById(this.dataset.copyTarget);
+      navigator.clipboard.writeText(target.textContent).then(() => {
+        mostrarToast('Copiado al portapapeles');
+      });
+    });
+  });
+</script>
+
+</body>
+</html>
